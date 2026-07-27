@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import type { BloodTest } from '../types';
 import { MarkerRow, getMarkerStatus } from './MarkerRow';
 
@@ -50,7 +50,12 @@ export function BloodTestCard({ test, onDelete, onMarkerPress }: Props) {
         <View style={styles.headerRight}>
           <Text style={styles.chevron}>{expanded ? '▲' : '▼'}</Text>
           <TouchableOpacity
-            onPress={() => onDelete(test.id)}
+            onPress={() =>
+              Alert.alert('Excluir exame', 'Tem certeza? Todos os marcadores serão removidos.', [
+                { text: 'Cancelar', style: 'cancel' },
+                { text: 'Excluir', style: 'destructive', onPress: () => onDelete(test.id) },
+              ])
+            }
             style={styles.deleteBtn}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityLabel="Excluir exame"
