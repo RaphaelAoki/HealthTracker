@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, Modal, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, Modal, StyleSheet, ScrollView, Keyboard, TouchableWithoutFeedback, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useWeightStore } from '@/src/features/weight/store';
 import { WeightCard } from '@/src/features/weight/components/WeightCard';
@@ -85,8 +85,18 @@ export default function WeightScreen() {
       {/* Modal de formulário */}
       <Modal visible={showForm} animationType="slide" presentationStyle="pageSheet">
         <SafeAreaView style={styles.modal}>
-          <ScrollView contentContainerStyle={styles.modalScroll}>
-            <WeightForm onSubmit={handleSubmit} onCancel={() => setShowForm(false)} />
+          <ScrollView contentContainerStyle={styles.modalScroll} keyboardDismissMode="on-drag">
+            {Platform.OS === 'web' ? (
+              <View>
+                <WeightForm onSubmit={handleSubmit} onCancel={() => setShowForm(false)} />
+              </View>
+            ) : (
+              <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                <View>
+                  <WeightForm onSubmit={handleSubmit} onCancel={() => setShowForm(false)} />
+                </View>
+              </TouchableWithoutFeedback>
+            )}
           </ScrollView>
         </SafeAreaView>
       </Modal>
