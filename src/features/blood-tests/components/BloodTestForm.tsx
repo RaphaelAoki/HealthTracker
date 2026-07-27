@@ -263,6 +263,7 @@ export function BloodTestForm({ onSubmit, onCancel }: Props) {
               <Text style={styles.customOptionText}>+ Marcador personalizado</Text>
             </TouchableOpacity>
             <FlatList
+              style={styles.presetList}
               data={COMMON_MARKERS}
               keyExtractor={(item) => item.name}
               renderItem={({ item }: { item: MarkerPreset }) => {
@@ -286,25 +287,23 @@ export function BloodTestForm({ onSubmit, onCancel }: Props) {
                   </TouchableOpacity>
                 );
               }}
-              ListFooterComponent={() => (
-                <View style={styles.confirmBtnContainer}>
-                  <TouchableOpacity
-                    style={[
-                      styles.confirmBtn,
-                      selectedPresets.size === 0 && styles.confirmBtnDisabled,
-                    ]}
-                    onPress={addSelectedPresets}
-                    disabled={selectedPresets.size === 0}
-                  >
-                    <Text style={styles.confirmBtnText}>
-                      {selectedPresets.size > 0
-                        ? `Confirmar (${selectedPresets.size})`
-                        : 'Selecione os marcadores'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              )}
             />
+            <View style={styles.confirmBtnContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.confirmBtn,
+                  selectedPresets.size === 0 && styles.confirmBtnDisabled,
+                ]}
+                onPress={addSelectedPresets}
+                disabled={selectedPresets.size === 0}
+              >
+                <Text style={styles.confirmBtnText}>
+                  {selectedPresets.size > 0
+                    ? `Confirmar (${selectedPresets.size})`
+                    : 'Selecione os marcadores'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -469,7 +468,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '80%',
-    paddingBottom: 32,
+    flex: 1,
+  },
+  presetList: {
+    flex: 1,
   },
   presetHeader: {
     flexDirection: 'row',
