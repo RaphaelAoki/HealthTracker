@@ -1,8 +1,11 @@
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
-import { VictoryChart, VictoryLine, VictoryAxis, VictoryScatter } from 'victory-native';
+import Svg, { Polyline, Circle, Line as SvgLine, Text as SvgText } from 'react-native-svg';
 import type { BloodTest } from '../types';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
+const W = SCREEN_WIDTH - 48;
+const H = 200;
+const PAD = { top: 16, bottom: 32, left: 56, right: 16 };
 
 type Props = {
   markerName: string;
@@ -41,59 +44,76 @@ export function MarkerTrendChart({ markerName, tests }: Props) {
   ];
   const rawMin = Math.min(...allY);
   const rawMax = Math.max(...allY);
-  const padding = (rawMax - rawMin) * 0.15 || 1;
-  const minY = rawMin - padding;
-  const maxY = rawMax + padding;
+  const pad = (rawMax - rawMin) * 0.15 || 1;
+  const minY = rawMin - pad;
+  const maxY = rawMax + pad;
+  const range = maxY - minY;
 
-  const data = points.map((p, i) => ({ x: i + 1, y: p.y }));
-  const refData = data.map((d) => ({ x: d.x }));
+  const plotW = W - PAD.left - PAD.right;
+  const plotH = H - PAD.top - PAD.bottom;
+
+  const toX = (i: number) => PAD.left + (i / Math.max(points.length - 1, 1)) * plotW;
+  const toY = (v: number) => PAD.top + plotH - ((v - minY) / range) * plotH;
+
+  const polyPoints = points.map((_, i) => `${toX(i)},${toY(points[i].y)}`).join(' ');
+
+  const yTicks = [minY, minY + range * 0.25, minY + range * 0.5, minY + range * 0.75, maxY];
 
   return (
     <View style={styles.container}>
-      <VictoryChart
-        width={SCREEN_WIDTH - 48}
-        height={200}
-        padding={{ top: 16, bottom: 32, left: 55, right: 20 }}
-        domain={{ y: [minY, maxY] }}
-      >
-        <VictoryAxis
-          style={{
-            axis: { stroke: '#374151' },
-            tickLabels: { fill: 'transparent', fontSize: 0 },
-            grid: { stroke: 'transparent' },
-          }}
-        />
-        <VictoryAxis
-          dependentAxis
-          style={{
-            axis: { stroke: '#374151' },
-            tickLabels: { fill: '#9ca3af', fontSize: 11 },
-            grid: { stroke: '#1f2937', strokeDasharray: '4' },
-          }}
-        />
+      <Svg width={W} height={H}>
+        {yTicks.map((val, i) => (
+          <SvgLine
+            key={i}
+            x1={PAD.left}
+            y1={toY(val)}
+            x2={W - PAD.right}
+            y2={toY(val)}
+            stroke="#1f2937"
+            strokeWidth={1}
+            strokeDasharray="4,4"
+          />
+        ))}
+        {yTicks.map((val, i) => (
+          <SvgText key={i} x={PAD.left - 6} y={toY(val) + 4} textAnchor="end" fontSize={10} fill="#9ca3af">
+            {val.toFixed(1)}
+          </SvgText>
+        ))}
         {ref_min != null && (
-          <VictoryLine
-            data={refData.map((d) => ({ x: d.x, y: ref_min }))}
-            style={{ data: { stroke: '#60a5fa', strokeWidth: 1.5, strokeDasharray: '5,4' } }}
+          <SvgLine
+            x1={PAD.left}
+            y1={toY(ref_min)}
+            x2={W - PAD.right}
+            y2={toY(ref_min)}
+            stroke="#60a5fa"
+            strokeWidth={1.5}
+            strokeDasharray="5,4"
           />
         )}
         {ref_max != null && (
-          <VictoryLine
-            data={refData.map((d) => ({ x: d.x, y: ref_max }))}
-            style={{ data: { stroke: '#f87171', strokeWidth: 1.5, strokeDasharray: '5,4' } }}
+          <SvgLine
+            x1={PAD.left}
+            y1={toY(ref_max)}
+            x2={W - PAD.right}
+            y2={toY(ref_max)}
+            stroke="#f87171"
+            strokeWidth={1.5}
+            strokeDasharray="5,4"
           />
         )}
-        <VictoryLine
-          data={data}
-          style={{ data: { stroke: '#a78bfa', strokeWidth: 2.5 } }}
-          interpolation={data.length > 1 ? 'monotoneX' : 'linear'}
-        />
-        <VictoryScatter
-          data={data}
-          size={5}
-          style={{ data: { fill: '#a78bfa', stroke: '#1e1e1e', strokeWidth: 2 } }}
-        />
-      </VictoryChart>
+        <Polyline points={polyPoints} fill="none" stroke="#a78bfa" strokeWidth={2.5} />
+        {points.map((_, i) => (
+          <Circle
+            key={i}
+            cx={toX(i)}
+            cy={toY(points[i].y)}
+            r={5}
+            fill="#a78bfa"
+            stroke="#1e1e1e"
+            strokeWidth={2}
+          />
+        ))}
+      </Svg>
 
       {(ref_min != null || ref_max != null) && (
         <View style={styles.legend}>

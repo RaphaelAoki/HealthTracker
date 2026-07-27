@@ -1,4 +1,5 @@
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { WeightEntry } from '../types';
 import { useBMI } from '../hooks/use-bmi';
 import { BMIBadge } from './BMIBadge';
@@ -15,6 +16,7 @@ function formatDate(iso: string) {
 
 export function WeightCard({ entry, onDelete }: Props) {
   const bmi = useBMI(entry.weight_kg, entry.height_cm);
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <View style={styles.card}>
@@ -29,18 +31,25 @@ export function WeightCard({ entry, onDelete }: Props) {
         </View>
         <View style={styles.right}>
           {bmi && <BMIBadge bmi={bmi} />}
-          <TouchableOpacity
-            onPress={() =>
-              Alert.alert('Excluir registro', 'Tem certeza? Esta ação não pode ser desfeita.', [
-                { text: 'Cancelar', style: 'cancel' },
-                { text: 'Excluir', style: 'destructive', onPress: () => onDelete(entry.id) },
-              ])
-            }
-            style={styles.deleteBtn}
-            accessibilityLabel="Excluir registro"
-          >
-            <Text style={styles.deleteText}>✕</Text>
-          </TouchableOpacity>
+          {confirming ? (
+            <View style={styles.confirmRow}>
+              <Text style={styles.confirmLabel}>Excluir?</Text>
+              <TouchableOpacity onPress={() => setConfirming(false)} style={styles.noBtn}>
+                <Text style={styles.noText}>Não</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => onDelete(entry.id)} style={styles.yesBtn}>
+                <Text style={styles.yesText}>Sim</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity
+              onPress={() => setConfirming(true)}
+              style={styles.deleteBtn}
+              accessibilityLabel="Excluir registro"
+            >
+              <Text style={styles.deleteText}>✕</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     </View>
@@ -92,5 +101,37 @@ const styles = StyleSheet.create({
   deleteText: {
     color: '#6b7280',
     fontSize: 16,
+  },
+  confirmRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  confirmLabel: {
+    color: '#9ca3af',
+    fontSize: 12,
+  },
+  noBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#374151',
+  },
+  noText: {
+    color: '#9ca3af',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  yesBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: '#7f1d1d',
+  },
+  yesText: {
+    color: '#fca5a5',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

@@ -1,10 +1,28 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { weightEntrySchema, type WeightEntryInput } from '../schema';
+import { z } from 'zod';
+
+const formSchema = z.object({
+  recorded_at: z
+    .string()
+    .min(1, 'Data obrigatória')
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato: AAAA-MM-DD'),
+  weight_kg: z.number({ invalid_type_error: 'Peso inválido' }).min(20).max(300),
+  height_cm: z.number().min(50).max(300).optional(),
+  notes: z.string().max(200).optional(),
+});
+type FormInput = z.infer<typeof formSchema>;
+
+type WeightFormData = {
+  weight_kg: number;
+  height_cm?: number;
+  notes?: string;
+  recorded_at: string;
+};
 
 type Props = {
-  onSubmit: (data: Omit<WeightEntryInput, 'recorded_at'>) => void;
+  onSubmit: (data: WeightFormData) => void;
   onCancel: () => void;
 };
 
@@ -13,20 +31,45 @@ export function WeightForm({ onSubmit, onCancel }: Props) {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<WeightEntryInput>({
-    resolver: zodResolver(weightEntrySchema),
+  } = useForm<FormInput>({
+    resolver: zodResolver(formSchema),
     defaultValues: {
-      recorded_at: new Date().toISOString(),
+      recorded_at: new Date().toISOString().split('T')[0],
     },
   });
 
   const submit = handleSubmit((data) => {
-    onSubmit({ weight_kg: data.weight_kg, height_cm: data.height_cm, notes: data.notes });
+    onSubmit({
+      weight_kg: data.weight_kg,
+      height_cm: data.height_cm,
+      notes: data.notes,
+      recorded_at: new Date(data.recorded_at + 'T12:00:00').toISOString(),
+    });
   });
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Registrar peso</Text>
+
+      <View style={styles.field}>
+        <Text style={styles.label}>Data *</Text>
+        <Controller
+          control={control}
+          name="recorded_at"
+          render={({ field: { onChange, value } }) => (
+            <TextInput
+              style={[styles.input, errors.recorded_at && styles.inputError]}
+              placeholder="AAAA-MM-DD"
+              placeholderTextColor="#6b7280"
+              value={value ?? ''}
+              onChangeText={onChange}
+              maxLength={10}
+              accessibilityLabel="Data do registro"
+            />
+          )}
+        />
+        {errors.recorded_at && <Text style={styles.error}>{errors.recorded_at.message}</Text>}
+      </View>
 
       <View style={styles.field}>
         <Text style={styles.label}>Peso (kg) *</Text>

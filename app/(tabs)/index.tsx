@@ -22,7 +22,7 @@ export default function WeightScreen() {
   const bmi = useBMI(latest?.weight_kg, latest?.height_cm);
 
   const handleSubmit = useCallback(
-    (data: Omit<WeightEntryInput, 'recorded_at'>) => {
+    (data: Omit<WeightEntryInput, 'recorded_at'> & { recorded_at?: string }) => {
       addEntry(data);
       setShowForm(false);
     },

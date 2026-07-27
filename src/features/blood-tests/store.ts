@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import db from '@/src/lib/db';
+import { generateId } from '@/src/lib/uuid';
 import type { BloodTest, BloodMarker } from './types';
 import type { BloodTestInput } from './schema';
 
@@ -31,7 +32,7 @@ export const useBloodTestStore = create<BloodTestState>((set) => ({
   },
 
   addTest: (data) => {
-    const testId = crypto.randomUUID();
+    const testId = generateId();
     const recorded_at = data.recorded_at ?? new Date().toISOString();
 
     db.runSync('INSERT INTO blood_tests (id, recorded_at, notes) VALUES (?, ?, ?)', [
@@ -41,7 +42,7 @@ export const useBloodTestStore = create<BloodTestState>((set) => ({
     ]);
 
     const markers: BloodMarker[] = data.markers.map((m) => {
-      const markerId = crypto.randomUUID();
+      const markerId = generateId();
       db.runSync(
         'INSERT INTO blood_markers (id, blood_test_id, name, value, unit, reference_min, reference_max) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [markerId, testId, m.name, m.value, m.unit, m.reference_min ?? null, m.reference_max ?? null],

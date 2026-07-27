@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import db from '@/src/lib/db';
+import { generateId } from '@/src/lib/uuid';
 import type { WeightEntry } from './types';
 import type { WeightEntryInput } from './schema';
 
@@ -24,7 +25,7 @@ export const useWeightStore = create<WeightState>((set) => ({
   },
 
   addEntry: (data) => {
-    const id = crypto.randomUUID();
+    const id = generateId();
     const recorded_at = data.recorded_at ?? new Date().toISOString();
     db.runSync(
       'INSERT INTO weight_entries (id, weight_kg, height_cm, notes, recorded_at) VALUES (?, ?, ?, ?, ?)',
