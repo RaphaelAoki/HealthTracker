@@ -33,6 +33,7 @@ type Props = {
 
 export function BloodTestForm({ onSubmit, onCancel }: Props) {
   const [showPresets, setShowPresets] = useState(false);
+  const [selectedPresets, setSelectedPresets] = useState<Set<string>>(new Set());
 
   const {
     control,
@@ -49,20 +50,36 @@ export function BloodTestForm({ onSubmit, onCancel }: Props) {
 
   const { fields, append, remove } = useFieldArray({ control, name: 'markers' });
 
-  const addPreset = (preset: MarkerPreset) => {
-    append({
-      name: preset.name,
-      unit: preset.unit,
-      value: undefined as unknown as number,
-      reference_min: preset.reference_min,
-      reference_max: preset.reference_max,
-    });
+  const closePresets = () => {
+    setSelectedPresets(new Set());
     setShowPresets(false);
+  };
+
+  const togglePreset = (name: string) => {
+    setSelectedPresets((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  };
+
+  const addSelectedPresets = () => {
+    COMMON_MARKERS.filter((p) => selectedPresets.has(p.name)).forEach((p) =>
+      append({
+        name: p.name,
+        unit: p.unit,
+        value: undefined as unknown as number,
+        reference_min: p.reference_min,
+        reference_max: p.reference_max,
+      }),
+    );
+    closePresets();
   };
 
   const addCustom = () => {
     append({ name: '', unit: '', value: undefined as unknown as number });
-    setShowPresets(false);
+    closePresets();
   };
 
   const submit = handleSubmit((data) => {
@@ -233,12 +250,12 @@ export function BloodTestForm({ onSubmit, onCancel }: Props) {
         </View>
       </ScrollView>
 
-      <Modal visible={showPresets} transparent animationType="slide">
+      <Modal visible={showPresets} transparent animationType="slide" onRequestClose={closePresets}>
         <View style={styles.presetOverlay}>
           <View style={styles.presetSheet}>
             <View style={styles.presetHeader}>
-              <Text style={styles.presetTitle}>Escolha um marcador</Text>
-              <TouchableOpacity onPress={() => setShowPresets(false)}>
+              <Text style={styles.presetTitle}>Selecionar marcadores</Text>
+              <TouchableOpacity onPress={closePresets}>
                 <Text style={styles.presetClose}>✕</Text>
               </TouchableOpacity>
             </View>
@@ -246,19 +263,47 @@ export function BloodTestForm({ onSubmit, onCancel }: Props) {
               <Text style={styles.customOptionText}>+ Marcador personalizado</Text>
             </TouchableOpacity>
             <FlatList
+              style={styles.presetList}
               data={COMMON_MARKERS}
               keyExtractor={(item) => item.name}
-              renderItem={({ item }: { item: MarkerPreset }) => (
-                <TouchableOpacity style={styles.presetItem} onPress={() => addPreset(item)}>
-                  <Text style={styles.presetName}>{item.name}</Text>
-                  <Text style={styles.presetMeta}>
-                    {item.unit}
-                    {(item.reference_min != null || item.reference_max != null) &&
-                      `  ·  Ref: ${item.reference_min ?? '—'} – ${item.reference_max ?? '—'}`}
-                  </Text>
-                </TouchableOpacity>
-              )}
+              renderItem={({ item }: { item: MarkerPreset }) => {
+                const isSelected = selectedPresets.has(item.name);
+                return (
+                  <TouchableOpacity
+                    style={[styles.presetItem, isSelected && styles.presetItemSelected]}
+                    onPress={() => togglePreset(item.name)}
+                  >
+                    <View style={styles.presetInfo}>
+                      <Text style={styles.presetName}>{item.name}</Text>
+                      <Text style={styles.presetMeta}>
+                        {item.unit}
+                        {(item.reference_min != null || item.reference_max != null) &&
+                          `  ·  Ref: ${item.reference_min ?? '—'} – ${item.reference_max ?? '—'}`}
+                      </Text>
+                    </View>
+                    <View style={[styles.presetCheckbox, isSelected && styles.presetCheckboxSelected]}>
+                      {isSelected && <Text style={styles.presetCheckmark}>✓</Text>}
+                    </View>
+                  </TouchableOpacity>
+                );
+              }}
             />
+            <View style={styles.confirmBtnContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.confirmBtn,
+                  selectedPresets.size === 0 && styles.confirmBtnDisabled,
+                ]}
+                onPress={addSelectedPresets}
+                disabled={selectedPresets.size === 0}
+              >
+                <Text style={styles.confirmBtnText}>
+                  {selectedPresets.size > 0
+                    ? `Confirmar (${selectedPresets.size})`
+                    : 'Selecione os marcadores'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -423,7 +468,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '80%',
-    paddingBottom: 32,
+    flex: 1,
+  },
+  presetList: {
+    flex: 1,
   },
   presetHeader: {
     flexDirection: 'row',
@@ -457,6 +505,16 @@ const styles = StyleSheet.create({
     padding: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#2a2a2a',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  presetItemSelected: {
+    backgroundColor: '#7c3aed22',
+    borderBottomColor: '#7c3aed44',
+  },
+  presetInfo: {
+    flex: 1,
     gap: 3,
   },
   presetName: {
@@ -467,5 +525,41 @@ const styles = StyleSheet.create({
   presetMeta: {
     color: '#6b7280',
     fontSize: 12,
+  },
+  presetCheckbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#4b5563',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  presetCheckboxSelected: {
+    backgroundColor: '#7c3aed',
+    borderColor: '#7c3aed',
+  },
+  presetCheckmark: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  confirmBtnContainer: {
+    padding: 16,
+    paddingTop: 12,
+  },
+  confirmBtn: {
+    backgroundColor: '#7c3aed',
+    padding: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  confirmBtnDisabled: {
+    backgroundColor: '#374151',
+  },
+  confirmBtnText: {
+    color: '#ffffff',
+    fontWeight: '700',
+    fontSize: 15,
   },
 });
