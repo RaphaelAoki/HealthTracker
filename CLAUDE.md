@@ -48,6 +48,10 @@ Dark mode: `GluestackUIProvider` is hardcoded to `mode="dark"` in `app/_layout.t
 - `src/hooks/` — `useColorScheme`, `useThemeColor`
 - `constants/theme.ts` — `Colors` and `Fonts` tokens used by the tab navigator and themed components
 
+### Context management between sessions
+
+Use `/compact` ao final de cada parte concluída (ou quando o contexto da sessão estiver longo). Isso comprime o histórico e libera espaço para continuar sem perder rastreio do trabalho. Recomendado especialmente antes de iniciar uma nova parte do desenvolvimento.
+
 ### Git branch convention
 
 | Prefixo | Quando usar | Exemplo |
