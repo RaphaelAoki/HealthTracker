@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, Modal } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, Modal, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
 import { useBloodTestStore } from '@/src/features/blood-tests/store';
 import { BloodTestCard } from '@/src/features/blood-tests/components/BloodTestCard';
 import { BloodTestForm } from '@/src/features/blood-tests/components/BloodTestForm';
+import { ImportFromImageModal } from '@/src/features/blood-tests/components/ImportFromImageModal';
 import { MarkerTrendChart } from '@/src/features/blood-tests/components/MarkerTrendChart';
 import type { BloodTestInput } from '@/src/features/blood-tests/schema';
 
@@ -11,6 +14,7 @@ export default function BloodTestsScreen() {
   const { tests, loadTests, addTest, deleteTest } = useBloodTestStore();
   const [showForm, setShowForm] = useState(false);
   const [trendMarker, setTrendMarker] = useState<string | null>(null);
+  const [importImage, setImportImage] = useState<{ uri: string; base64: string } | null>(null);
 
   useEffect(() => {
     loadTests();
@@ -19,6 +23,28 @@ export default function BloodTestsScreen() {
   const handleAddTest = (data: BloodTestInput) => {
     addTest(data);
     setShowForm(false);
+  };
+
+  const handleImportSubmit = (data: BloodTestInput) => {
+    addTest(data);
+    setImportImage(null);
+  };
+
+  const handleCameraPress = async () => {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permissão necessária', 'Precisamos de acesso à câmera para fotografar o laudo.');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.8,
+      base64: true,
+    });
+    if (!result.canceled && result.assets[0].base64) {
+      setImportImage({ uri: result.assets[0].uri, base64: result.assets[0].base64 });
+    }
   };
 
   return (
@@ -37,9 +63,14 @@ export default function BloodTestsScreen() {
                   : `${tests.length} exame${tests.length !== 1 ? 's' : ''} registrado${tests.length !== 1 ? 's' : ''}`}
               </Text>
             </View>
-            <TouchableOpacity style={styles.addBtn} onPress={() => setShowForm(true)}>
-              <Text style={styles.addBtnText}>+ Novo Exame</Text>
-            </TouchableOpacity>
+            <View style={styles.headerActions}>
+              <TouchableOpacity style={styles.cameraBtn} onPress={handleCameraPress} accessibilityLabel="Importar via câmera">
+                <Ionicons name="camera-outline" size={20} color="#a78bfa" />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.addBtn} onPress={() => setShowForm(true)}>
+                <Text style={styles.addBtnText}>+ Novo Exame</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         }
         renderItem={({ item }) => (
@@ -59,6 +90,20 @@ export default function BloodTestsScreen() {
           </View>
         }
       />
+
+      {/* Import from image modal */}
+      <Modal visible={importImage !== null} animationType="slide" presentationStyle="pageSheet">
+        <SafeAreaView style={styles.modalSafe} edges={['top', 'bottom']}>
+          {importImage !== null && (
+            <ImportFromImageModal
+              imageUri={importImage.uri}
+              imageBase64={importImage.base64}
+              onSubmit={handleImportSubmit}
+              onCancel={() => setImportImage(null)}
+            />
+          )}
+        </SafeAreaView>
+      </Modal>
 
       {/* Form modal */}
       <Modal visible={showForm} animationType="slide" presentationStyle="pageSheet">
@@ -115,6 +160,21 @@ const styles = StyleSheet.create({
     color: '#6b7280',
     fontSize: 13,
     marginTop: 2,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cameraBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: '#7c3aed22',
+    borderWidth: 1,
+    borderColor: '#7c3aed',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   addBtn: {
     backgroundColor: '#7c3aed',
