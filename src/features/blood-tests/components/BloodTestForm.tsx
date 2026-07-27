@@ -76,6 +76,7 @@ export function BloodTestForm({ onSubmit, onCancel }: Props) {
         style={styles.container}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         <Text style={styles.title}>Novo Exame</Text>
 
