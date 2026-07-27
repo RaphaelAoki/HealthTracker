@@ -1,112 +1,191 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, Modal } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useBloodTestStore } from '@/src/features/blood-tests/store';
+import { BloodTestCard } from '@/src/features/blood-tests/components/BloodTestCard';
+import { BloodTestForm } from '@/src/features/blood-tests/components/BloodTestForm';
+import { MarkerTrendChart } from '@/src/features/blood-tests/components/MarkerTrendChart';
+import type { BloodTestInput } from '@/src/features/blood-tests/schema';
 
-import { Fonts } from '@/constants/theme';
-import { ExternalLink } from '@/src/components/external-link';
-import ParallaxScrollView from '@/src/components/parallax-scroll-view';
-import { ThemedText } from '@/src/components/themed-text';
-import { ThemedView } from '@/src/components/themed-view';
-import { Collapsible } from '@/src/components/ui/collapsible';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+export default function BloodTestsScreen() {
+  const { tests, loadTests, addTest, deleteTest } = useBloodTestStore();
+  const [showForm, setShowForm] = useState(false);
+  const [trendMarker, setTrendMarker] = useState<string | null>(null);
 
-export default function TabTwoScreen() {
+  useEffect(() => {
+    loadTests();
+  }, [loadTests]);
+
+  const handleAddTest = (data: BloodTestInput) => {
+    addTest(data);
+    setShowForm(false);
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
+      <FlatList
+        data={tests}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.headerTitle}>Exames de Sangue</Text>
+              <Text style={styles.headerSub}>
+                {tests.length === 0
+                  ? 'Nenhum exame registrado'
+                  : `${tests.length} exame${tests.length !== 1 ? 's' : ''} registrado${tests.length !== 1 ? 's' : ''}`}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.addBtn} onPress={() => setShowForm(true)}>
+              <Text style={styles.addBtnText}>+ Novo Exame</Text>
+            </TouchableOpacity>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <BloodTestCard
+            test={item}
+            onDelete={deleteTest}
+            onMarkerPress={setTrendMarker}
+          />
+        )}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyEmoji}>🩸</Text>
+            <Text style={styles.emptyTitle}>Nenhum exame registrado</Text>
+            <Text style={styles.emptySub}>
+              Toque em + Novo Exame para adicionar seu primeiro resultado.
+            </Text>
+          </View>
+        }
+      />
+
+      {/* Form modal */}
+      <Modal visible={showForm} animationType="slide" presentationStyle="pageSheet">
+        <SafeAreaView style={styles.modalSafe} edges={['top', 'bottom']}>
+          <BloodTestForm onSubmit={handleAddTest} onCancel={() => setShowForm(false)} />
+        </SafeAreaView>
+      </Modal>
+
+      {/* Trend chart modal */}
+      <Modal visible={trendMarker !== null} animationType="fade" transparent>
+        <View style={styles.trendOverlay}>
+          <View style={styles.trendSheet}>
+            <View style={styles.trendHeader}>
+              <Text style={styles.trendTitle}>{trendMarker}</Text>
+              <TouchableOpacity
+                onPress={() => setTrendMarker(null)}
+                accessibilityLabel="Fechar gráfico"
+              >
+                <Text style={styles.trendClose}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            {trendMarker !== null && (
+              <MarkerTrendChart markerName={trendMarker} tests={tests} />
+            )}
+            <Text style={styles.trendHint}>Tendência ao longo dos exames registrados</Text>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  safe: {
+    flex: 1,
+    backgroundColor: '#121212',
   },
-  titleContainer: {
+  list: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+  header: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 20,
+  },
+  headerTitle: {
+    color: '#ffffff',
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  headerSub: {
+    color: '#6b7280',
+    fontSize: 13,
+    marginTop: 2,
+  },
+  addBtn: {
+    backgroundColor: '#7c3aed',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  addBtnText: {
+    color: '#ffffff',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  empty: {
+    alignItems: 'center',
+    paddingTop: 60,
     gap: 8,
+  },
+  emptyEmoji: {
+    fontSize: 48,
+    marginBottom: 8,
+  },
+  emptyTitle: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  emptySub: {
+    color: '#6b7280',
+    fontSize: 14,
+    textAlign: 'center',
+    paddingHorizontal: 20,
+  },
+  modalSafe: {
+    flex: 1,
+    backgroundColor: '#121212',
+  },
+  trendOverlay: {
+    flex: 1,
+    backgroundColor: '#000000bb',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  trendSheet: {
+    backgroundColor: '#1e1e1e',
+    borderRadius: 16,
+    padding: 16,
+    width: '100%',
+  },
+  trendHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  trendTitle: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: '700',
+    flex: 1,
+    paddingRight: 8,
+  },
+  trendClose: {
+    color: '#6b7280',
+    fontSize: 18,
+    padding: 4,
+  },
+  trendHint: {
+    color: '#374151',
+    fontSize: 11,
+    textAlign: 'center',
+    marginTop: 8,
   },
 });
