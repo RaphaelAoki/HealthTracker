@@ -65,7 +65,7 @@ export default function SummaryScreen() {
     useCallback(() => {
       loadEntries();
       loadTests();
-    }, []),
+    }, [loadEntries, loadTests]),
   );
 
   const latestWeight = entries[0];

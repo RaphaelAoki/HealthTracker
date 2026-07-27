@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import type { WeightEntry } from '../types';
 import { useBMI } from '../hooks/use-bmi';
 import { BMIBadge } from './BMIBadge';
@@ -29,7 +29,16 @@ export function WeightCard({ entry, onDelete }: Props) {
         </View>
         <View style={styles.right}>
           {bmi && <BMIBadge bmi={bmi} />}
-          <TouchableOpacity onPress={() => onDelete(entry.id)} style={styles.deleteBtn} accessibilityLabel="Excluir registro">
+          <TouchableOpacity
+            onPress={() =>
+              Alert.alert('Excluir registro', 'Tem certeza? Esta ação não pode ser desfeita.', [
+                { text: 'Cancelar', style: 'cancel' },
+                { text: 'Excluir', style: 'destructive', onPress: () => onDelete(entry.id) },
+              ])
+            }
+            style={styles.deleteBtn}
+            accessibilityLabel="Excluir registro"
+          >
             <Text style={styles.deleteText}>✕</Text>
           </TouchableOpacity>
         </View>

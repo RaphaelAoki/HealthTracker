@@ -14,7 +14,7 @@ export default function BloodTestsScreen() {
 
   useEffect(() => {
     loadTests();
-  }, []);
+  }, [loadTests]);
 
   const handleAddTest = (data: BloodTestInput) => {
     addTest(data);
@@ -54,7 +54,7 @@ export default function BloodTestsScreen() {
             <Text style={styles.emptyEmoji}>🩸</Text>
             <Text style={styles.emptyTitle}>Nenhum exame registrado</Text>
             <Text style={styles.emptySub}>
-              Toque em "+ Novo Exame" para adicionar seu primeiro resultado.
+              Toque em + Novo Exame para adicionar seu primeiro resultado.
             </Text>
           </View>
         }

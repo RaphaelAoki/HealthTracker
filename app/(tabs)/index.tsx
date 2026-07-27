@@ -76,7 +76,7 @@ export default function WeightScreen() {
             <Text style={styles.emptyIcon}>⚖️</Text>
             <Text style={styles.emptyTitle}>Sem registros</Text>
             <Text style={styles.emptySubtitle}>
-              Toque em "+ Registrar" para adicionar seu primeiro peso.
+              Toque em + Registrar para adicionar seu primeiro peso.
             </Text>
           </View>
         }
